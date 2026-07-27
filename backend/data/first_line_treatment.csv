@@ -1,0 +1,21 @@
+condition,medication,drug_class,notes
+Acute Myocardial Infarction,Aspirin 300mg,Antiplatelet,Chew and swallow immediately; part of MONA-B protocol pending cardiology
+Stroke (CVA),Aspirin 300mg,Antiplatelet,Only after CT excludes hemorrhagic stroke; thrombolysis per stroke protocol if ischemic and within window
+Anaphylaxis,Epinephrine 0.3mg IM,Adrenergic agonist,First-line and time-critical; repeat every 5-15 min if needed
+Sepsis,Piperacillin-Tazobactam 4.5g IV,Broad-spectrum antibiotic,Within 1 hour of recognition, with IV fluid resuscitation
+Appendicitis,Ceftriaxone 1g IV,Antibiotic,Pre-operative coverage pending surgical consult
+Asthma Exacerbation,Albuterol nebulizer,Beta-2 agonist,Repeat doses with ipratropium if severe
+Pneumonia,Amoxicillin 500mg,Antibiotic,Community-acquired; escalate per severity/culture
+Diabetic Ketoacidosis,Regular Insulin IV infusion,Insulin,With concurrent IV fluids and potassium monitoring
+Deep Vein Thrombosis,Warfarin 5mg,Anticoagulant,Typically bridged from LMWH; monitor INR
+Migraine,Sumatriptan 50mg,Triptan,Contraindicated with cardiovascular disease
+Urinary Tract Infection,Nitrofurantoin 100mg,Antibiotic,5-7 day course for uncomplicated cystitis
+Gastroenteritis,Ondansetron 4mg,Antiemetic,Supportive care with oral rehydration is primary
+Ankle Sprain,Ibuprofen 400mg,NSAID,With RICE protocol (rest, ice, compression, elevation)
+Seasonal Allergic Rhinitis,Cetirizine 10mg,Antihistamine,Once daily, non-sedating
+Tension Headache,Ibuprofen 400mg,NSAID,Or acetaminophen; avoid overuse (medication-overuse headache)
+Atrial Fibrillation with RVR,Metoprolol 25mg,Beta-blocker,Rate control; anticoagulation assessed separately
+Hypoglycemia,Dextrose 50% IV,Glucose replacement,Or oral glucose if conscious and able to swallow
+Renal Colic,Ketorolac 30mg,NSAID,IV/IM for acute stone pain; avoid if renal impairment
+Concussion,Paracetamol 500mg,Analgesic,Avoid NSAIDs due to intracranial bleeding risk
+Panic Attack,Lorazepam 1mg,Benzodiazepine,Short-term only; first-line long-term is CBT/SSRIs

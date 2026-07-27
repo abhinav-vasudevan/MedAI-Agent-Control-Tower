@@ -1,0 +1,13 @@
+ward,capacity,occupied,equipment
+Emergency Bay,10,6,"defibrillator, monitor, oxygen"
+ICU,8,5,"ventilator, monitor, infusion pump"
+Cardiology Ward,12,8,"telemetry monitor, defibrillator"
+General Medicine Ward,20,14,"monitor, IV pump"
+Orthopedics Ward,10,4,"traction, monitor"
+Surgical Ward,10,6,"monitor, IV pump"
+Pediatric Ward,8,3,"monitor, IV pump"
+Maternity Ward,10,5,"fetal monitor, IV pump"
+Isolation Ward,6,1,"negative pressure, monitor"
+Neurology Ward,8,4,"monitor, IV pump"
+Step-Down Unit,10,6,"monitor, telemetry"
+Day Care / Observation,12,3,"monitor"

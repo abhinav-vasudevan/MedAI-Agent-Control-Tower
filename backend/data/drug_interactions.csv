@@ -1,0 +1,29 @@
+drug_a,drug_b,severity,note
+Warfarin,Aspirin,severe,Combined anticoagulant + antiplatelet effect sharply increases major bleeding risk.
+Warfarin,Ibuprofen,severe,NSAIDs displace warfarin from protein binding and irritate GI mucosa, raising bleed risk.
+Aspirin,Ibuprofen,moderate,Ibuprofen can blunt aspirin's cardioprotective antiplatelet effect if timed incorrectly.
+Amlodipine,Simvastatin,moderate,Amlodipine raises simvastatin plasma levels, increasing myopathy risk at high statin doses.
+Metformin,Contrast dye,severe,Risk of contrast-induced nephropathy and lactic acidosis; hold metformin around imaging with contrast.
+Sildenafil,Nitroglycerin,severe,Combination can cause profound, life-threatening hypotension.
+Warfarin,Amoxicillin,moderate,Antibiotics can alter gut flora and potentiate warfarin's anticoagulant effect.
+Metoprolol,Verapamil,severe,Combined negative chronotropic/inotropic effect risks severe bradycardia or heart block.
+Furosemide,Digoxin,moderate,Furosemide-induced hypokalemia increases risk of digoxin toxicity.
+Lisinopril,Potassium supplements,moderate,ACE inhibitors already raise potassium; supplementation risks hyperkalemia.
+Levothyroxine,Calcium carbonate,mild,Calcium reduces levothyroxine absorption; separate dosing by 4 hours.
+Omeprazole,Clopidogrel,moderate,Omeprazole may reduce clopidogrel's antiplatelet activation via CYP2C19 inhibition.
+Insulin glargine,Metoprolol,mild,Beta-blockers can mask early symptoms of hypoglycemia.
+Atorvastatin,Clarithromycin,severe,Strong CYP3A4 inhibition raises statin levels and rhabdomyolysis risk.
+Sertraline,Tramadol,severe,Additive serotonergic effect risks serotonin syndrome.
+Warfarin,Paracetamol,mild,High cumulative paracetamol doses can modestly potentiate warfarin's effect.
+Digoxin,Amiodarone,severe,Amiodarone raises digoxin levels significantly; dose reduction required.
+Metformin,Furosemide,mild,Diuretic-induced dehydration can indirectly stress renal clearance of metformin.
+Aspirin,Methotrexate,severe,Aspirin reduces methotrexate renal clearance, raising toxicity risk.
+Losartan,Potassium supplements,moderate,ARBs raise potassium; added supplementation risks hyperkalemia.
+Simvastatin,Grapefruit juice,moderate,Grapefruit inhibits CYP3A4 metabolism, raising statin exposure.
+Warfarin,Fluconazole,severe,Antifungal strongly inhibits warfarin metabolism, raising bleeding risk sharply.
+Prednisone,Ibuprofen,moderate,Combined steroid and NSAID sharply raises GI ulceration risk.
+Theophylline,Ciprofloxacin,severe,Ciprofloxacin inhibits theophylline clearance, risking toxicity/seizures.
+Lithium,Furosemide,severe,Diuretics reduce lithium renal clearance, risking lithium toxicity.
+Metoprolol,Insulin glargine,mild,Beta-blockers can blunt tachycardic response to hypoglycemia.
+Warfarin,Omeprazole,mild,PPIs may modestly potentiate warfarin via CYP interactions; monitor INR.
+Cetirizine,Alcohol,mild,Additive sedation, advise caution with alcohol use.
