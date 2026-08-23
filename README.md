@@ -12,6 +12,12 @@ it and move on, it genuinely re-reasons and comes back with a revised answer. Ev
 streams live over WebSocket to a "mission control" dashboard with full explainability of
 what the agents are doing and why.
 
+> *Inspired by the original concept I built to win the Mercury Award at the L&T
+> Technology Services Global Open Hack Hackathon, taking top honors against multiple
+> competing teams. This is an independent, from-scratch rebuild continuing to iterate on
+> that core idea — expanding the feature set, refining the architecture, and showcasing
+> the same underlying problem-solving approach.*
+
 ## The brain
 
 **[Qwen3-VL 4B Instruct](https://ollama.com/library/qwen3-vl)**, running 100% locally
