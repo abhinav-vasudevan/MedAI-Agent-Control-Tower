@@ -58,9 +58,3 @@ def unsubscribe(q: asyncio.Queue) -> None:
 def history(limit: int | None = None) -> list[dict]:
     return _history[-limit:] if limit else list(_history)
 
-
-def reset() -> None:
-    """Used only when the operator explicitly resets the demo session."""
-    global _last_hash
-    _history.clear()
-    _last_hash = "GENESIS"

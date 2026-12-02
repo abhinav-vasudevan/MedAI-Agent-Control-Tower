@@ -1,19 +1,20 @@
 """
-The 14-agent hospital pipeline, ambulance to post-discharge follow-up.
+The 16-agent hospital pipeline, ambulance to post-discharge follow-up.
 
-Orchestration spine (EMS -> Intake -> Triage -> [conditional] -> Diagnostics
--> Specialist Router -> Clinical Review (HITL) -> Pharmacy -> Bed Allocation
--> Discharge Planning (HITL) -> Post-Discharge Follow-up) is a LangGraph
-StateGraph with one conditional branch: an ESI-1 critical case skips the
-Diagnostics node and goes straight to the Specialist Router.
+Orchestration spine (EMS -> Intake -> Triage -> Diagnostics (Imaging + Labs,
+concurrently) -> Specialist Router -> Clinical Review (HITL) -> Pharmacy ->
+Bed Allocation -> Discharge Planning (HITL) -> Post-Discharge Follow-up) is a
+linear LangGraph StateGraph (see build_graph). Vitals Monitoring and
+Insurance & Billing run alongside as per-case background tasks; the
+Supervisor and Verifier are invoked from inside the steps they oversee.
 
-Every agent calls a real local Ollama model (Qwen3-VL) — none of them are
-hand-written f-string templates. Deliberately ONE model size throughout,
-not a fast/small model for logistics and a bigger one for judgment: this
-machine has 8GB RAM and Ollama cannot keep two different model sizes
+Every agent calls a real local Ollama model (ollama_client.DEFAULT_*_MODEL)
+— none of them are hand-written f-string templates. Deliberately ONE model size throughout,
+not a fast/small model for logistics and a bigger one for judgment: on a
+memory-constrained laptop Ollama cannot keep two different model sizes
 resident at once, so alternating between them per call forces a full
 evict-and-reload every single switch (measured: ~3-7s of pure reload
-overhead per swap, on top of inference time — see FAST_TEXT_MODEL below).
+overhead per swap, on top of inference time).
 A pipeline with a dozen calls per case alternating models would spend more
 time reloading weights than reasoning. One warm model, zero thrashing, is
 the actually-faster real choice on this hardware.
@@ -22,12 +23,10 @@ Failures are real exceptions (model down, timeout, malformed JSON) caught
 by run_llm_step(), which retries through the Supervisor Agent and
 gracefully degrades with a visible alert if the model never recovers.
 
-A case can start two ways: `run_case_from_intake()` takes a real patient
-submitted through the intake form (demographics, free-text complaint,
-optional vitals, optional image, optional lab report text). `run_case()`
-is a thin convenience wrapper that pre-fills the same intake from one of
-the three SCENARIOS presets — both paths run through the exact same real
-graph, so a "demo" run is not a different code path from a real one.
+A case starts from a real patient submitted through the intake form
+(demographics, typed or spoken complaint, optional vitals, image and lab
+report): main.py calls prepare_case() then run_prepared_case() in the
+background; run_case_from_intake() does both in one await.
 """
 from __future__ import annotations
 
@@ -45,10 +44,6 @@ from .. import cost_model, data_store, events, memory, ollama_client, runtime
 
 LLM_TEXT_MODEL = ollama_client.DEFAULT_TEXT_MODEL
 LLM_VISION_MODEL = ollama_client.DEFAULT_VISION_MODEL
-# ollama_client.FAST_TEXT_MODEL (2B) exists and is real, but is deliberately
-# UNUSED here — see the module docstring for why alternating model sizes on
-# 8GB of unified memory is slower overall, not faster. Worth revisiting on a
-# machine that can hold both models resident (16GB+).
 SELF_HEAL_MAX_RETRIES = 2
 # How many times a clinician's real HITL rejection triggers a genuine
 # rethink round (Supervisor hands off -> agent reconsiders -> Verifier
@@ -638,7 +633,7 @@ async def ems_dispatch_node(state: CaseState) -> dict:
     output, _meta = await run_llm_step(case_id, pid, name, "EMS Dispatch Agent", "pre_hospital", work, degraded)
     await handoff(case_id, pid, name, "EMS Dispatch Agent", "Intake Agent", output,
                   {"chief_complaint": state["chief_complaint"]})
-    return {}
+    return {"case_id": state["case_id"]}  # no-op write: older LangGraph rejects an empty update
 
 
 async def intake_node(state: CaseState) -> dict:
@@ -659,7 +654,7 @@ async def intake_node(state: CaseState) -> dict:
     degraded = f"Registered {name} ({patient['age']}{patient['gender']}). {len(ltm)} prior visit record(s) on file."
     output, _meta = await run_llm_step(case_id, pid, name, "Intake Agent", "arrival", work, degraded)
     await handoff(case_id, pid, name, "Intake Agent", "Triage Agent", output, {"allergies": patient["allergies"]})
-    return {}
+    return {"case_id": state["case_id"]}  # no-op write: older LangGraph rejects an empty update
 
 
 async def triage_node(state: CaseState) -> dict:
@@ -1283,7 +1278,7 @@ async def post_discharge_node(state: CaseState) -> dict:
 
     degraded = "Follow-up plan drafting unavailable — default 7-day GP follow-up recommended, manual review needed."
     await run_llm_step(case_id, pid, name, "Post-Discharge Follow-up Agent", "follow_up", work, degraded)
-    return {}
+    return {"case_id": state["case_id"]}  # no-op write: older LangGraph rejects an empty update
 
 
 # ---------------------------------------------------------------------------

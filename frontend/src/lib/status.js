@@ -1,38 +1,31 @@
-// Single source of truth mapping agent/case status -> validated color + label.
-// Colors are the data-safe categorical/status steps from the palette (see index.css).
-export const STATUS_META = {
-  running: { color: 'var(--status-info)', glow: 'var(--blue-glow)', label: 'Running' },
-  healthy: { color: 'var(--status-good)', glow: 'var(--teal-glow)', label: 'Healthy' },
-  healed: { color: 'var(--status-info)', glow: 'var(--blue-glow)', label: 'Healed' },
-  healing: { color: 'var(--status-warning)', glow: 'var(--amber-glow)', label: 'Retrying' },
-  failed: { color: 'var(--status-critical)', glow: 'var(--crimson-glow)', label: 'Failed' },
-  idle: { color: 'var(--status-idle)', glow: '#8b93a3', label: 'Idle' },
+// The atlas state vocabulary. One map drives DOM colour, WebGL tint and the
+// z-lift a plate takes in 3D ("depth is state").
+//   idle     plain plate, resting
+//   running  ultramarine, lifted          (vein = flow)
+//   healing  ochre, lifted                (retrying under the Supervisor)
+//   failed   vermilion, lifted highest    (artery = attention)
+//   healthy  printed ink, settled         (done)
+//   healed   ultramarine ink, settled     (recovered)
+export const STATUS = {
+  idle: { label: 'Idle', color: 'var(--color-ink-3)', hex: '#8a909b', lift: 0 },
+  running: { label: 'Running', color: 'var(--color-vein)', hex: '#2343b5', lift: 1 },
+  healing: { label: 'Retrying', color: 'var(--color-ochre-ink)', hex: '#d49a1a', lift: 1.2 },
+  failed: { label: 'Failed', color: 'var(--color-artery)', hex: '#c22f28', lift: 1.5 },
+  healthy: { label: 'Done', color: 'var(--color-ink)', hex: '#151a24', lift: 0 },
+  healed: { label: 'Recovered', color: 'var(--color-vein)', hex: '#2343b5', lift: 0 },
 }
 
-export function statusMeta(status) {
-  return STATUS_META[status] || STATUS_META.idle
+export function statusOf(s) {
+  return STATUS[s] || STATUS.idle
 }
 
-// Resolved hex values for contexts that can't resolve CSS custom properties
-// — Three.js/WebGL materials and <canvas> 2D contexts have no DOM CSS cascade,
-// so `var(--status-good)` silently fails there (renders gray). Must mirror
-// the hex values in index.css exactly.
-export const STATUS_HEX = {
-  running: '#3f6fe0',
-  healthy: '#12a88c',
-  healed: '#3f6fe0',
-  healing: '#b37f14',
-  failed: '#db4a61',
-  idle: '#5b6472',
+export const ALERT_COLOR = {
+  critical: 'var(--color-artery)',
+  warning: 'var(--color-ochre-ink)',
 }
 
-export function statusHex(status) {
-  return STATUS_HEX[status] || STATUS_HEX.idle
-}
-
-export const SEVERITY_META = {
-  critical: { color: 'var(--status-critical)', label: 'Critical' },
-  warning: { color: 'var(--status-warning)', label: 'Warning' },
-  routine: { color: 'var(--status-good)', label: 'Routine' },
-  urgent: { color: 'var(--status-warning)', label: 'Urgent' },
+export function occupancyTone(frac) {
+  if (frac >= 0.92) return { color: 'var(--color-artery)', label: 'Near capacity' }
+  if (frac >= 0.75) return { color: 'var(--color-ochre-ink)', label: 'Filling' }
+  return { color: 'var(--color-ink)', label: 'Available' }
 }

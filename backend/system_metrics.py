@@ -16,10 +16,13 @@ def _find_ollama_processes() -> list[psutil.Process]:
     — so match on the executable path, not just the process name, and sum
     across every matching process to get the real total."""
     found = []
-    for proc in psutil.process_iter(["pid", "name"]):
+    # Ask process_iter for exe up front: it returns None (instead of raising)
+    # for processes we can't inspect, which is most system processes on
+    # Windows, and avoids a second per-process syscall every heartbeat.
+    for proc in psutil.process_iter(["pid", "name", "exe"]):
         try:
             name = (proc.info.get("name") or "").lower()
-            exe = (proc.exe() or "").lower() if hasattr(proc, "exe") else ""
+            exe = (proc.info.get("exe") or "").lower()
         except (psutil.AccessDenied, psutil.NoSuchProcess, psutil.ZombieProcess):
             continue
         if "ollama" in name or "ollama" in exe or "llama-server" in name:

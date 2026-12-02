@@ -17,13 +17,13 @@ DATA_DIR = Path(__file__).parent / "data"
 
 
 def _load_patients() -> dict[str, dict]:
-    with open(DATA_DIR / "patients.json") as f:
+    with open(DATA_DIR / "patients.json", encoding="utf-8") as f:
         patients = json.load(f)
     return {p["id"]: p for p in patients}
 
 
 def _load_csv(name: str) -> list[dict]:
-    with open(DATA_DIR / name, newline="") as f:
+    with open(DATA_DIR / name, newline="", encoding="utf-8") as f:
         return list(csv.DictReader(f))
 
 

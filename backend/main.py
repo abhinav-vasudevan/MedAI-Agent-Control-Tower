@@ -2,12 +2,11 @@ from __future__ import annotations
 
 import asyncio
 import base64
-import io
 from pathlib import Path
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import data_store, events, memory, runtime, multimodal, ollama_client, system_metrics, report_reader
@@ -22,9 +21,15 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 _supervisor_task: asyncio.Task | None = None
 
 
+def _error(message: str, status: int = 400) -> JSONResponse:
+    # FastAPI doesn't understand Flask-style `return body, 400` tuples — it
+    # serializes them as a 200 JSON array, so the frontend never saw errors.
+    return JSONResponse({"error": message}, status_code=status)
+
+
 async def _supervisor_heartbeat():
     """Periodic Supervisor Agent broadcast so the Agent Constellation has a
-    live status for every one of the 14 agents, even the idle ones — plus
+    live status for every one of the 16 agents, even the idle ones — plus
     real system resource metrics (psutil), not simulated numbers."""
     while True:
         await asyncio.sleep(3.0)
@@ -77,7 +82,7 @@ async def api_new_case(
     a genuine patient — free-text OR spoken complaint (real Whisper STT),
     optional vitals, and optionally a photo (wound, or an X-ray/CT/MRI scan)
     or an uploaded report (PDF/image, really read — see report_reader.py) or
-    pasted lab text — and the case runs through the real 14-agent graph with
+    pasted lab text — and the case runs through the real 16-agent graph with
     real LLM/vision calls. Errors here are real (bad file, STT failure) and
     are returned as 400s, not silently swallowed."""
     try:
@@ -90,7 +95,7 @@ async def api_new_case(
         complaint_text = chief_complaint.strip()
         if voice_complaint is not None and voice_complaint.filename:
             audio_bytes = await voice_complaint.read()
-            transcript = await multimodal.transcribe_audio(audio_bytes, method="local")
+            transcript = await multimodal.transcribe_audio(audio_bytes)
             complaint_text = f"{complaint_text}\n\n[Transcribed from voice]: {transcript}".strip()
 
         report_text = lab_report_text.strip()
@@ -100,9 +105,9 @@ async def api_new_case(
             report_text = f"{report_text}\n\n{extracted}".strip() if report_text else extracted
 
         if not complaint_text:
-            return {"error": "chief complaint is required — type it or record it"}, 400
+            return _error("chief complaint is required — type it or record it")
     except Exception as e:
-        return {"error": f"intake processing failed: {e}"}, 400
+        return _error(f"intake processing failed: {e}")
 
     def _num(raw: str, cast):
         raw = raw.strip()
@@ -230,18 +235,15 @@ async def api_analyze_image(file: UploadFile = File(...), prompt: str = "What do
         })
         return {"status": "ok", "analysis": result.text, "filename": file.filename, "model": result.model, "latency_ms": result.latency_ms}
     except Exception as e:
-        return {"error": str(e)}, 400
+        return _error(str(e))
 
 
 @app.post("/api/transcribe/audio")
-async def api_transcribe_audio(
-    file: UploadFile = File(...),
-    method: str = "local",
-):
-    """Transcribe audio file using Whisper."""
+async def api_transcribe_audio(file: UploadFile = File(...)):
+    """Ad-hoc transcription outside a patient case — real local Whisper."""
     try:
         contents = await file.read()
-        text = await multimodal.transcribe_audio(contents, method=method)
+        text = await multimodal.transcribe_audio(contents)
         await events.publish({
             "type": "audio_transcribed",
             "filename": file.filename,
@@ -249,27 +251,9 @@ async def api_transcribe_audio(
         })
         return {"status": "ok", "text": text, "filename": file.filename}
     except Exception as e:
-        return {"error": str(e)}, 400
+        return _error(str(e))
 
 
-@app.post("/api/speak")
-async def api_speak(body: dict):
-    """Convert text to speech."""
-    try:
-        text = body.get("text", "")
-        method = body.get("method", "pyttsx3")
-
-        audio_bytes = await multimodal.synthesize_speech(text, method=method)
-        if not audio_bytes:
-            return {"error": "Failed to synthesize speech"}, 400
-
-        return StreamingResponse(
-            io.BytesIO(audio_bytes),
-            media_type="audio/wav",
-            headers={"Content-Disposition": "attachment; filename=response.wav"},
-        )
-    except Exception as e:
-        return {"error": str(e)}, 400
 
 
 @app.post("/api/query/ollama")
@@ -283,7 +267,7 @@ async def api_query_ollama(body: dict):
         result = await ollama_client.generate_text(prompt=prompt, model=model, system=system)
         return {"status": "ok", "response": result.text, "model": model, "latency_ms": result.latency_ms}
     except Exception as e:
-        return {"error": str(e)}, 400
+        return _error(str(e))
 
 
 @app.get("/api/ollama/models")

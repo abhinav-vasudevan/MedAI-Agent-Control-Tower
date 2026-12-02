@@ -10,4 +10,7 @@ export default defineConfig({
       '/ws': { target: 'ws://127.0.0.1:8000', ws: true },
     },
   },
+  // three.js is inherently ~900 kB; it ships as its own lazily loaded chunk
+  // used only by the landing-page atlas.
+  build: { chunkSizeWarningLimit: 1000 },
 })

@@ -1,181 +1,210 @@
-# MED_AI — Agent Control Tower
+<div align="center">
 
-An AI governance and orchestration platform for autonomous hospital workflows. A real
-patient — typed, spoken, or referred in with real documents — runs through a 16-agent
-LangGraph pipeline (ambulance → intake → triage → diagnostics → specialist routing →
-clinical review → pharmacy → bed allocation → discharge → follow-up). Every judgment
-call in that pipeline is a real call to a local multimodal model; a **Supervisor Agent**
-watches for genuine failures and self-heals them; a **Verifier Agent** independently
-cross-checks every high-stakes conclusion; a human clinician gates every high-risk
-decision (HITL) — and if that clinician rejects something, the system doesn't just log
-it and move on, it genuinely re-reasons and comes back with a revised answer. Everything
-streams live over WebSocket to a "mission control" dashboard with full explainability of
-what the agents are doing and why.
+<img src="frontend/public/favicon.svg" width="72" alt="MED_AI mark" />
 
-> *Inspired by the original concept I built to win the Mercury Award at the L&T
-> Technology Services Global Open Hack Hackathon, taking top honors against multiple
-> competing teams. This is an independent, from-scratch rebuild continuing to iterate on
-> that core idea — expanding the feature set, refining the architecture, and showcasing
-> the same underlying problem-solving approach.*
+# MED_AI · Agent Control Tower
 
-## The brain
+**Sixteen AI agents. One patient. Nothing simulated.**
 
-**[Qwen3-VL 4B Instruct](https://ollama.com/library/qwen3-vl)**, running 100% locally
-via Ollama — one unified model for both text reasoning and vision, so the same brain
-that triages a chief complaint also reads the X-ray. No cloud API, no external calls,
-zero marginal cost per case. See `backend/ollama_client.py`.
+An AI governance and orchestration platform that runs a real patient from ambulance to follow-up
+through a 16-agent LangGraph pipeline on a local model. A Supervisor heals failures, a Verifier
+cross-checks every high-stakes conclusion, and a clinician signs off before anything reaches the patient.
 
-## The 16 agents — who calls the brain and who doesn't
+🏆 **Mercury Award winner, L&T Technology Services Global Open Hack 2026, Bengaluru**
 
-Every agent that requires clinical judgment calls the model for real. Every agent that
-is fundamentally a lookup/logistics operation in a real hospital too — bed census,
-ICD-10 coding — does that real lookup and then has the model write it up, so nothing on
-screen is a hand-written template string. See the module docstring in
-`backend/agents/pipeline.py` for the full design rationale.
+![Python](https://img.shields.io/badge/Python-3.11+-151a24?style=flat-square&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-backend-151a24?style=flat-square&logo=fastapi&logoColor=white)
+![LangGraph](https://img.shields.io/badge/LangGraph-orchestration-151a24?style=flat-square)
+![React](https://img.shields.io/badge/React_19-Vite-151a24?style=flat-square&logo=react&logoColor=white)
+![three.js](https://img.shields.io/badge/three.js-3D_atlas-151a24?style=flat-square&logo=threedotjs&logoColor=white)
+![Ollama](https://img.shields.io/badge/Ollama-100%25_local-2343b5?style=flat-square)
+![Cost](https://img.shields.io/badge/cost_per_case-%240-c22f28?style=flat-square)
 
-| # | Agent | What it actually does |
+</div>
+
+![The 3D anatomical atlas: sixteen agent plates, live-tinted by real agent state](docs/screenshots/atlas.png)
+
+## Why it stands out
+
+| | |
+|---|---|
+| **Every judgment is a real model call** | Triage, imaging, labs, diagnosis, pharmacy and discharge all call a local LLM. Latency and tokens are measured, never estimated, and nothing on screen is a template string. |
+| **Self-healing that re-reasons** | Technical failures are retried by a Supervisor agent. Clinical rejections go back to the agent, which has to reason against the clinician's objection. |
+| **Independent verification** | A Verifier agent cross-checks Triage, Diagnosis and Pharmacy against the same evidence and flags disagreement. |
+| **The human has the last word** | Clinician gates are genuinely suspended coroutines, not cosmetic dialogs. |
+| **Tamper-evident audit** | Every event is SHA-256 hash-chained (`prev_hash → hash`), and the console re-verifies the chain live. |
+| **Truthful by construction** | An unmeasured vital reads *not provided* everywhere. Errors are real exceptions, shown as they happened. |
+
+## How it works
+
+```mermaid
+flowchart LR
+    subgraph Browser["Browser · React 19 + three.js"]
+        A["Atlas landing<br/>3D scroll story"]
+        C["Control tower<br/>console"]
+    end
+    subgraph Backend["FastAPI backend"]
+        API["REST API<br/>intake · approvals · pause"]
+        G["LangGraph<br/>16-agent pipeline"]
+        BUS[("Event bus<br/>SHA-256 hash chain")]
+        MEM[("Memory<br/>STM → LTM SQLite")]
+    end
+    O["Ollama<br/>local LLM"]
+    W["Whisper<br/>local speech-to-text"]
+
+    A & C -- "admit patient, approve, pause" --> API
+    API --> G
+    API -.-> W
+    G <--> O
+    G <--> MEM
+    G -- "every action" --> BUS
+    BUS -- "WebSocket stream" --> A & C
+```
+
+Agents never call each other directly. Every handoff passes through shared graph state and the event bus,
+and the dashboard is a live projection of that stream.
+
+## The pipeline
+
+```mermaid
+flowchart LR
+    EMS["I · EMS Dispatch"] --> INT["II · Intake"] --> TRI["III · Triage"]
+    TRI --> IMG["IV · Imaging"] & LAB["V · Lab"]
+    IMG & LAB --> DX["VI · Diagnosis"]
+    DX --> RT["VII · Router"] --> CR{{"VIII · Clinical Review<br/>human gate"}}
+    CR --> PH["IX · Pharmacy"] --> BED["X · Bed & Resource"]
+    BED --> DIS{{"XII · Discharge<br/>human gate"}} --> FU["XIII · Follow-up"]
+    BED -. concurrent .-> BIL["XI · Billing"]
+    VIT["XIV · Vitals Monitor"] -. "EWS breach" .-> CR
+    TRI & DX & PH -. cross-check .-> VER["XVI · Verifier"]
+    SUP["XV · Supervisor"] -. "retries · rethinks" .-> DX
+
+    classDef human fill:#f8e1de,stroke:#c22f28,color:#151a24
+    classDef oversight fill:#e6e8ea,stroke:#151a24,color:#151a24
+    class CR,DIS human
+    class VER,SUP,VIT oversight
+```
+
+<details>
+<summary><b>All 16 agents</b></summary>
+
+| # | Agent | What it does |
 |---|---|---|
-| 1 | EMS Dispatch | Real LLM call: paramedic pre-alert from the chief complaint |
-| 2 | Intake | Real LLM call over a real patient-registry lookup |
-| 3 | Triage | Real LLM call — assigns ESI 1–5 + department; reads a wound photo if provided |
-| 4 | Diagnostic Imaging | Real vision-model call on an uploaded X-ray/CT/MRI (skipped, honestly, if none given) |
-| 5 | Lab | Real LLM call interpreting real lab text (typed, or extracted from an uploaded PDF/photo) |
-| 6 | Diagnosis Support | Real LLM call — differential diagnosis grounded in retrieved reference conditions + live vitals |
-| 7 | Specialist Router | Real LLM call confirming the routing decision |
-| 8 | Clinical Review (HITL) | **Human**, not AI — a genuinely suspended coroutine until a clinician decides |
-| 9 | Pharmacy | Real drug-interaction DB lookup + real LLM safety note |
-| 10 | Bed & Resource | Real bed-census math + real LLM write-up |
-| 11 | Insurance & Billing | Real ICD-10 lookup + real LLM note (no invented dollar figure) |
-| 12 | Discharge Planning (HITL) | Real LLM discharge summary, then a **human** approval gate |
-| 13 | Post-Discharge Follow-up | Real LLM follow-up care plan |
-| 14 | Vitals Monitor | Real continuous vitals stream + real Early Warning Score — never fabricates an unmeasured vital |
-| 15 | Supervisor | Retries real failures, escalates/degrades gracefully, and drives every reject → rethink loop |
-| 16 | Verifier | Independently cross-checks Triage, Diagnosis, and Pharmacy conclusions against the same evidence |
+| I | EMS Dispatch | Paramedic pre-alert from the chief complaint |
+| II | Intake | Patient-registry lookup plus a model-written registration note |
+| III | Triage | ESI 1–5 and department, reads a wound photo if given |
+| IV | Diagnostic Imaging | Vision-model read of an uploaded X-ray, CT or MRI |
+| V | Lab | Interprets typed or extracted lab values |
+| VI | Diagnosis Support | Differential grounded in reference conditions and live vitals |
+| VII | Specialist Router | Confirms the routing decision |
+| VIII | Clinical Review | **Human** sign-off, a genuinely suspended step |
+| IX | Pharmacy | Drug-interaction lookup plus a safety note |
+| X | Bed & Resource | Bed-census math plus allocation |
+| XI | Insurance & Billing | ICD-10 lookup, runs concurrently |
+| XII | Discharge Planning | Discharge summary, then **human** approval |
+| XIII | Post-Discharge Follow-up | Follow-up care plan and red flags |
+| XIV | Vitals Monitor | Live vitals and Early Warning Score, never fabricated |
+| XV | Supervisor | Retries failures and drives every reject → rethink loop |
+| XVI | Verifier | Independent cross-check of high-stakes conclusions |
 
-## Self-healing that actually re-reasons — not just retries
+</details>
 
-Two distinct self-healing paths, both real:
+## Self-healing: reject, rethink, re-verify
 
-- **Technical failure self-heal** — a model timeout, a dropped connection, a malformed
-  JSON response. The Supervisor Agent authorizes a real retry; if it still fails, the
-  case degrades gracefully to a clearly-labeled fallback and raises a visible alert
-  instead of hanging forever.
-- **Clinical rejection self-heal** — a human clinician can reject an AI conclusion at
-  any HITL gate (diagnosis, medication safety, prescription, discharge). That rejection
-  is not just logged: the Supervisor Agent hands the objection to the agent being
-  questioned, that agent makes a genuinely new LLM call that has to reckon with the
-  clinician's stated reason (not just repeat itself), the Verifier Agent independently
-  re-checks the revised conclusion, and the revised answer goes back to the **same**
-  clinician for a fresh decision — up to two rounds before the pipeline proceeds on the
-  clinician's final call regardless. A human always has the last word; the system just
-  isn't allowed to silently ignore the first "no." See `_hitl_gate_with_rethink` in
-  `backend/agents/pipeline.py`.
-
-## Structure
-
-```
-backend/    FastAPI + LangGraph — the 16-agent pipeline, event bus, memory, self-healing
-frontend/   React (Vite) + Tailwind + Framer Motion + Recharts
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Dr as Clinician
+    participant G as HITL gate
+    participant S as Supervisor
+    participant A as Agent
+    participant V as Verifier
+    G->>Dr: Proposed conclusion + Supervisor brief
+    Dr-->>G: Reject, with a reason
+    G->>S: Objection
+    S->>A: Hand back: reconsider given the reason
+    A->>A: New model call against the objection
+    A->>V: Revised conclusion
+    V-->>G: Independent re-check
+    G->>Dr: Revision 1, back to the same clinician
+    Note over Dr,G: Up to two rounds. After that, the clinician's own call governs.
 ```
 
-## Running it
+Technical failures (timeout, dropped connection, malformed JSON) take the other path: the Supervisor authorises
+a real retry, and if the call still fails, the case continues on a clearly labelled fallback with a visible alert.
 
-**Prerequisite**: [Ollama](https://ollama.com) running locally with:
+## The control tower
+
+| Live overview | Clinician review |
+|---|---|
+| ![Overview with a pending decision, the case progress rail and live vitals](docs/screenshots/overview.png) | ![Review queue with the Verifier's concern and approve, edit or reject](docs/screenshots/review.png) |
+| **Agents** | **Audit ledger** |
+| ![Agent detail with real latency, tokens and output](docs/screenshots/agents.png) | ![Hash-chained audit ledger, verified live](docs/screenshots/ledger.png) |
+
+- **Overview:** pending decisions first, a progress rail per case, live vitals, the orchestration graph, handoffs, errors, memory, and cost and load.
+- **Review queue:** approve, approve with edit, or reject with a reason, which triggers a real rethink.
+- **Agents · Hospital twin · Self-healing · Case replay · Audit ledger · Analytics · Case report:** every view is fed by the same real event stream. The case report prints as a PDF.
+- **Ctrl/⌘ + K** opens a command palette for jumping anywhere, admitting a patient, or pausing every case.
+
+## Quick start
+
+**Prerequisites:** Python 3.11+, Node 20+, and [Ollama](https://ollama.com) 0.30 or newer.
+
 ```bash
-ollama pull qwen3-vl:4b-instruct
-ollama serve
+ollama pull qwen3.5:9b                        # the default model (text + vision)
+pip install -r backend/requirements.txt       # from the repo root
+cd frontend && npm install && cd ..
 ```
 
-**Backend** (from the repo root — it uses relative imports, so run it as a package):
+**Run:** double-click `start.bat` on Windows, or run `./start.sh` on macOS or Linux. Either script starts Ollama (if needed),
+the backend on `:8000` and the frontend on `:5173`, then opens **http://localhost:5173**.
+
+<details>
+<summary>Run the servers manually</summary>
+
 ```bash
-.venv/bin/uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
+python -m uvicorn backend.main:app --port 8000 --reload --reload-dir backend   # repo root
+cd frontend && npm run dev                                                     # second terminal
 ```
 
-**Frontend** (from `frontend/`):
-```bash
-npm run dev
+</details>
+
+### Configuration
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `MEDAI_TEXT_MODEL` | `qwen3.5:9b` | Model for every text agent |
+| `MEDAI_VISION_MODEL` | `qwen3.5:9b` | Model for wound photos, X-ray/CT/MRI scans and photographed reports. Must be vision-capable |
+| `MEDAI_THINK` | `0` | Set to `1` to enable the model's thinking mode. Off by default, because thinking consumes each agent's token budget |
+| `MEDAI_LLM_TIMEOUT` | `120` | Seconds per text call before the Supervisor retries |
+| `MEDAI_VISION_TIMEOUT` | `180` | Seconds per vision call |
+| `OLLAMA_HOST` | `127.0.0.1:11434` | Ollama server address |
+
+Voice intake also needs `pip install openai-whisper` and [ffmpeg](https://ffmpeg.org) on your PATH.
+
+## Project structure
+
+```
+backend/
+  agents/pipeline.py    LangGraph pipeline, self-healing, HITL rethink loop
+  events.py             event bus + SHA-256 hash chain
+  ollama_client.py      local model calls (real failures, never fake text)
+  memory.py             short-term → long-term patient memory (SQLite)
+  main.py               REST + WebSocket API
+frontend/src/
+  components/landing    3D atlas scroll story
+  components/console    control tower views
+  store/useStore.js     live projection of the event stream
 ```
 
-Open **http://localhost:5173** — the Vite dev server proxies `/api` and `/ws` to the
-backend on port 8000, so both must be running (and Ollama on :11434 to actually reason).
+## Known limitations
 
-First time only:
-```bash
-python3 -m venv .venv && .venv/bin/pip install -r backend/requirements.txt
-cd frontend && npm install
-```
+- A local 9B model reasons for real but is not a certified diagnostic device. That is why every diagnosis and discharge sits behind a clinician gate.
+- The diagnosis knowledge base is a small demo corpus with keyword retrieval, not a medical database.
+- On CPU-only or memory-constrained machines a full case takes minutes, and slow calls are visibly retried by the Supervisor.
 
-## Real, real-world input — how a patient actually gets in
+---
 
-Click **"Admit a Patient"**:
-- **Type or speak** the chief complaint — the mic button records real audio,
-  transcribed by real local Whisper (`backend/multimodal.py`) when you submit.
-- **Upload a photo** — a wound/injury photo is read by the Triage Agent; an X-ray/CT/MRI
-  scan is read by the Diagnostic Imaging Agent. Both are real vision-model calls.
-- **Upload a report** — a real PDF (text-layer extracted via `pypdf`) or a photo of a
-  printed report (read via the vision model) — see `backend/report_reader.py`. Or just
-  paste lab values as text.
-- **Vitals** you enter become the live baseline for the real-time vitals monitor and
-  feed the Triage Agent directly. If a vital is left blank, it is shown as **"not
-  provided"** everywhere downstream — never silently defaulted to a "normal" number.
-  A fabricated vital feeding a real clinical decision would be a real patient-safety
-  bug, not a formatting nicety.
-
-## Full explainability — what's on the dashboard and why
-
-- **Agent Orchestration & Handshake Flow** — the real LangGraph topology, live. Agents
-  never call each other directly; every handoff passes through shared graph state + the
-  event bus. Hover any agent for a live summary; a pause/resume control genuinely gates
-  the next real model call via an `asyncio.Event`, not a cosmetic toggle.
-- **Real-Time Cost Calculator** — this pipeline runs at **$0**, 100% local — the
-  calculator shows real measured token counts against an editable illustrative
-  cloud-API rate (with slider + tier controls), clearly labeled as a comparison, not a
-  real bill.
-- **System Meters** — live donut gauges for cost split, average latency, and bed
-  occupancy, computed from real totals this session.
-- **Live Queue (Now/Next)** — for every active case, which agent is running right now
-  and which one runs next, derived live from the actual LangGraph edge order.
-- **System Errors** — real exceptions from real model/tool calls (connection refused,
-  timeout, bad JSON), not a random-chance simulation. Zero entries means zero failures.
-- **Memory Usage** — two real things, not one fabricated one: (1) real process RAM of
-  the Ollama and backend processes via `psutil` (`backend/system_metrics.py`), and
-  (2) each patient's real short-term memory window (STM → LTM summarization) from
-  `backend/memory.py`.
-- **Agent Performance** — a 2D bar chart driven by this session's actual average
-  latency/tokens/call-count per agent, with the value labeled above each bar and a
-  computed "what took the most time" summary line underneath.
-- **Full Case Report** — the complete ambulance-to-checkout journey for any case: every
-  real agent output in order, real per-step latency/tokens/model, every HITL decision
-  (including any reject → rethink rounds), every self-heal event, and the audit hash
-  chain — printable via the browser's print dialog.
-- **Audit Ledger** — every event is SHA-256 hash-chained (`prev_hash → hash`); the UI
-  recomputes and verifies the chain live.
-
-## Known limitations, honestly
-
-- A 4B-parameter local model's clinical judgment is real reasoning, not a certified
-  diagnostic device, and it is sometimes wrong or inconsistent — you will see this in
-  testing. That's why every diagnosis and every discharge is gated behind clinician
-  HITL approval before anything proceeds, with a genuine reject → rethink loop behind
-  that gate — not cosmetic, and not a rubber stamp.
-- The Diagnosis Agent's reference knowledge base (`backend/data/symptom_triage.csv`) is
-  a small demo corpus with real keyword-overlap retrieval — not embeddings, not a large
-  medical database.
-- Vision and voice calls are the slow parts on CPU (15–25s and a few seconds
-  respectively); a full journey with an uploaded scan can take 60–90 real seconds
-  end to end. The UI is entirely event-driven, so it never blocks, but expect real
-  latency, not the instant response of a scripted demo.
-- This reference build runs on 8GB of unified memory; the model plus the whole stack
-  runs close to the limit — the real memory panel will show it, and on constrained
-  hardware a burst of concurrent inference can occasionally hit a real GPU
-  out-of-memory error rather than a clean failure. Swapping `LLM_TEXT_MODEL` /
-  `LLM_VISION_MODEL` in `backend/agents/pipeline.py` for a hosted endpoint removes this
-  constraint entirely with no architecture change.
-
-## Design notes
-
-- Color palette (status colors, chart series) is validated for colorblind-safety and
-  contrast.
-- `backend/main.py`'s `/api/analyze/image` and `/api/query/ollama` are standalone
-  ad-hoc endpoints (real Ollama calls) outside the patient-case flow, useful for
-  testing the model directly. `/api/system` returns the real psutil snapshot on demand.
+<div align="center">
+<sub>Decision support only. Not a certified medical device. Built at the L&amp;T Technology Services Global Open Hack 2026, Bengaluru.</sub>
+</div>

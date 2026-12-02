@@ -1,8 +1,8 @@
 """
-Static roster of the 14 hospital agents (Volume 3 spec) plus a "genome"
+Static roster of the 16 agents plus a "genome"
 capability profile used by the Agent Constellation / Agent MRI views. This
 is presentation metadata only — the actual execution logic lives in
-pipeline.py. Keeping it separate means the UI can render a full 14-agent
+pipeline.py. Keeping it separate means the UI can render the full 16-agent
 roster even for agents that only run as background tasks (vitals, billing)
 or exist as a supervisory role (Supervisor) rather than a graph node.
 """
@@ -90,5 +90,3 @@ AGENTS = [
         "dna": {"vision": 2, "reasoning": 9, "speed": 5, "confidence": 9, "knowledge": 8},
     },
 ]
-
-AGENTS_BY_NAME = {a["name"]: a for a in AGENTS}

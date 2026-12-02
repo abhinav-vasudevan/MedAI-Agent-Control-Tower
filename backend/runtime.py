@@ -10,14 +10,12 @@ import asyncio
 
 _pause_events: dict[str, asyncio.Event] = {}
 _pending_approvals: dict[str, asyncio.Future] = {}
-_cancel_flags: dict[str, bool] = {}
 
 
 def init_case(case_id: str) -> None:
     ev = asyncio.Event()
     ev.set()  # running by default
     _pause_events[case_id] = ev
-    _cancel_flags[case_id] = False
 
 
 async def pause_gate(case_id: str) -> None:
@@ -48,7 +46,7 @@ def is_paused(case_id: str) -> bool:
 
 
 def request_approval(case_id: str, checkpoint: str) -> asyncio.Future:
-    fut = asyncio.get_event_loop().create_future()
+    fut = asyncio.get_running_loop().create_future()
     _pending_approvals[f"{case_id}:{checkpoint}"] = fut
     return fut
 
@@ -61,6 +59,3 @@ def resolve_approval(case_id: str, checkpoint: str, decision: dict) -> bool:
         return True
     return False
 
-
-def pending_approval_keys() -> list[str]:
-    return list(_pending_approvals.keys())

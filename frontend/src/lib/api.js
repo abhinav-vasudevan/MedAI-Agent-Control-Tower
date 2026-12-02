@@ -1,5 +1,10 @@
-const j = (r) => {
-  if (!r.ok) throw new Error(`${r.status} ${r.statusText}`)
+const j = async (r) => {
+  if (!r.ok) {
+    // Surface the backend's own {"error": "..."} message when there is one.
+    let detail = ''
+    try { detail = (await r.json())?.error || '' } catch { /* non-JSON body */ }
+    throw new Error(detail || `${r.status} ${r.statusText}`)
+  }
   return r.json()
 }
 
